@@ -1,0 +1,111 @@
+"""FastAPI backend and JSON task store for Task Sprout API."""
+
+from __future__ import annotations
+
+import json
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import FastAPI, HTTPException, Query, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+DEFAULT_DATA_FILE = BASE_DIR / "data" / "tasks.json"
+
+Priority = Literal["low", "medium", "high"]
+TaskStatus = Literal["todo", "doing", "done"]
+
+SEED_TASKS: list[dict[str, Any]] = [
+    {
+        "id": 1,
+        "title": "Explore FastAPI interactive docs",
+        "description": "Click 'Open API Docs (/docs)' in the top right to test endpoints interactively.",
+        "priority": "high",
+        "status": "todo",
+        "created_at": "2026-01-01T09:00:00Z",
+        "updated_at": "2026-01-01T09:00:00Z",
+    },
+    {
+        "id": 2,
+        "title": "Read Pydantic validation schemas",
+        "description": "Check TaskCreate and TaskUpdate in main.py to see how invalid payloads return 422.",
+        "priority": "medium",
+        "status": "doing",
+        "created_at": "2026-01-02T09:00:00Z",
+        "updated_at": "2026-01-02T09:00:00Z",
+    },
+    {
+        "id": 3,
+        "title": "Understand PATCH vs POST",
+        "description": "Move this task from To Do -> Doing -> Done and inspect the PATCH request.",
+        "priority": "low",
+        "status": "done",
+        "created_at": "2026-01-03T09:00:00Z",
+        "updated_at": "2026-01-03T09:00:00Z",
+    },
+]
+
+
+class TaskCreate(BaseModel):
+    """Schema for creating a new task."""
+
+    title: str = Field(..., max_length=120)
+    description: str = Field(default="", max_length=400)
+    priority: Priority = "medium"
+    status: TaskStatus = "todo"
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Task title cannot be empty.")
+        return cleaned
+
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str) -> str:
+        return value.strip()
+
+
+class TaskUpdate(BaseModel):
+    """Schema for partially updating an existing task."""
+
+    title: str | None = Field(default=None, max_length=120)
+    description: str | None = Field(default=None, max_length=400)
+    priority: Priority | None = None
+    status: TaskStatus | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Task title cannot be empty.")
+        return cleaned
+
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+
+class TaskOut(BaseModel):
+    """Response model for a single task."""
+
+    id: int
+    title: str
+    description: str
+    priority: Priority
+    status: TaskStatus
+    created_at: str
+    updated_at: str
+
+
