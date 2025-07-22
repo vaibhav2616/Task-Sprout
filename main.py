@@ -215,3 +215,38 @@ class TaskStore:
             return True
 
 
+def create_app(store: TaskStore | None = None) -> FastAPI:
+    """Build and configure the FastAPI application."""
+    active_store = store or TaskStore()
+
+    app = FastAPI(
+        title="Task Sprout API",
+        description="Beginner Foundation Level 2: FastAPI + Pydantic + JSON persistence.",
+        version="1.0.0",
+    )
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def serve_home() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/api/tasks")
+    def list_tasks(
+        task_status: TaskStatus | None = Query(default=None, alias="status"),
+        priority: Priority | None = Query(default=None),
+        search: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        tasks = active_store.list_tasks(
+            task_status=task_status, priority=priority, search=search
+        )
+        return {"tasks": tasks, "count": len(tasks)}
+
+    @app.get("/api/tasks/stats")
+    def task_stats() -> dict[str, Any]:
+        return active_store.get_stats()
+
+
+    return app
+
+app = create_app()
