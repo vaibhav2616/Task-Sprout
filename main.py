@@ -109,3 +109,29 @@ class TaskOut(BaseModel):
     updated_at: str
 
 
+class TaskStore:
+    """Thread-safe JSON persistence layer for tasks."""
+
+    def __init__(self, data_file: Path = DEFAULT_DATA_FILE) -> None:
+        self.data_file = Path(data_file)
+        self._lock = threading.Lock()
+        self._ensure_initialized()
+
+    def _ensure_initialized(self) -> None:
+        self.data_file.parent.mkdir(parents=True, exist_ok=True)
+        if not self.data_file.exists():
+            self._write_all(list(SEED_TASKS))
+
+    def _read_all(self) -> list[dict[str, Any]]:
+        with self.data_file.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, list) else []
+
+    def _write_all(self, tasks: list[dict[str, Any]]) -> None:
+        with self.data_file.open("w", encoding="utf-8") as fh:
+            json.dump(tasks, fh, indent=2, ensure_ascii=False)
+
+    @staticmethod
+    def _now_iso() -> str:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
