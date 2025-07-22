@@ -135,3 +135,41 @@ class TaskStore:
     def _now_iso() -> str:
         return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    def list_tasks(
+        self,
+        task_status: TaskStatus | None = None,
+        priority: Priority | None = None,
+        search: str | None = None,
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            tasks = self._read_all()
+
+        if task_status:
+            tasks = [t for t in tasks if t["status"] == task_status]
+        if priority:
+            tasks = [t for t in tasks if t["priority"] == priority]
+        if search:
+            term = search.strip().lower()
+            tasks = [
+                t
+                for t in tasks
+                if term in t["title"].lower() or term in t["description"].lower()
+            ]
+        return list(reversed(tasks))
+
+    def get_stats(self) -> dict[str, Any]:
+        with self._lock:
+            tasks = self._read_all()
+        total = len(tasks)
+        todo = sum(1 for t in tasks if t["status"] == "todo")
+        doing = sum(1 for t in tasks if t["status"] == "doing")
+        done = sum(1 for t in tasks if t["status"] == "done")
+        completion_percent = round((done / total) * 100) if total else 0
+        return {
+            "total": total,
+            "todo": todo,
+            "doing": doing,
+            "done": done,
+            "completion_percent": completion_percent,
+        }
+
