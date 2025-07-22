@@ -173,3 +173,45 @@ class TaskStore:
             "completion_percent": completion_percent,
         }
 
+    def create_task(self, payload: TaskCreate) -> dict[str, Any]:
+        with self._lock:
+            tasks = self._read_all()
+            next_id = max((t["id"] for t in tasks), default=0) + 1
+            now = self._now_iso()
+            task = {
+                "id": next_id,
+                "title": payload.title,
+                "description": payload.description,
+                "priority": payload.priority,
+                "status": payload.status,
+                "created_at": now,
+                "updated_at": now,
+            }
+            tasks.append(task)
+            self._write_all(tasks)
+            return task
+
+    def update_task(self, task_id: int, payload: TaskUpdate) -> dict[str, Any] | None:
+        changes = payload.model_dump(exclude_unset=True)
+        with self._lock:
+            tasks = self._read_all()
+            for task in tasks:
+                if task["id"] == task_id:
+                    for key, val in changes.items():
+                        if val is not None:
+                            task[key] = val
+                    task["updated_at"] = self._now_iso()
+                    self._write_all(tasks)
+                    return task
+        return None
+
+    def delete_task(self, task_id: int) -> bool:
+        with self._lock:
+            tasks = self._read_all()
+            remaining = [t for t in tasks if t["id"] != task_id]
+            if len(remaining) == len(tasks):
+                return False
+            self._write_all(remaining)
+            return True
+
+
