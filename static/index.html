@@ -23,6 +23,75 @@
       </div>
     </header>
 
+    <!-- Progress & Stats Bar -->
+    <section class="card stats-card">
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">Total</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">To Do</span>
+          <strong id="stat-todo">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Doing</span>
+          <strong id="stat-doing">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Done</span>
+          <strong id="stat-done">0</strong>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span>Completion Progress</span>
+          <span id="stat-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- Create Task Form -->
+      <section class="card">
+        <h2>New Task</h2>
+        <p class="hint">Validated automatically by Pydantic before saving.</p>
+        <form id="task-form" class="stack-form">
+          <label>
+            Title
+            <input type="text" id="task-title" maxlength="120" placeholder="e.g. Build my first POST route" required />
+          </label>
+          <label>
+            Description (optional)
+            <textarea id="task-desc" rows="3" maxlength="400" placeholder="Add quick notes..."></textarea>
+          </label>
+          <div class="two-col">
+            <label>
+              Priority
+              <select id="task-priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label>
+              Initial Status
+              <select id="task-status">
+                <option value="todo" selected>To Do</option>
+                <option value="doing">Doing</option>
+                <option value="done">Done</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Task</button>
+          <p id="form-message" class="feedback" role="status"></p>
+        </form>
+      </section>
+
+    </div>
   </div>
 </body>
 </html>
