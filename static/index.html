@@ -91,7 +91,31 @@
         </form>
       </section>
 
+      <!-- Task Board -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="tab-row" id="status-tabs">
+            <button type="button" class="tab active" data-status="">All</button>
+            <button type="button" class="tab" data-status="todo">To Do</button>
+            <button type="button" class="tab" data-status="doing">Doing</button>
+            <button type="button" class="tab" data-status="done">Done</button>
+          </div>
+          <div class="filter-inputs">
+            <select id="filter-priority" aria-label="Filter by priority">
+              <option value="">All priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <input type="search" id="filter-search" placeholder="Search tasks..." />
+          </div>
+        </div>
+
+        <div id="tasks-container" class="tasks-list"></div>
+      </section>
     </div>
   </div>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>
