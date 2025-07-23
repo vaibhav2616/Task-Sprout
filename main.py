@@ -246,7 +246,24 @@ def create_app(store: TaskStore | None = None) -> FastAPI:
     def task_stats() -> dict[str, Any]:
         return active_store.get_stats()
 
+    @app.post("/api/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
+    def create_task(payload: TaskCreate) -> dict[str, Any]:
+        return active_store.create_task(payload)
+
+    @app.patch("/api/tasks/{task_id}", response_model=TaskOut)
+    def update_task(task_id: int, payload: TaskUpdate) -> dict[str, Any]:
+        updated = active_store.update_task(task_id, payload)
+        if updated is None:
+            raise HTTPException(status_code=404, detail="Task not found")
+        return updated
+
+    @app.delete("/api/tasks/{task_id}")
+    def delete_task(task_id: int) -> dict[str, Any]:
+        if not active_store.delete_task(task_id):
+            raise HTTPException(status_code=404, detail="Task not found")
+        return {"deleted": True, "id": task_id}
 
     return app
+
 
 app = create_app()
