@@ -137,3 +137,52 @@ async function refreshAll() {
   await Promise.all([loadStats(), loadTasks()]);
 }
 
+el.taskForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  el.formMessage.textContent = "";
+  el.formMessage.className = "feedback";
+
+  try {
+    await apiJson("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: el.taskTitle.value,
+        description: el.taskDesc.value,
+        priority: el.taskPriority.value,
+        status: el.taskStatus.value,
+      }),
+    });
+    el.taskForm.reset();
+    el.taskPriority.value = "medium";
+    el.taskStatus.value = "todo";
+    el.formMessage.textContent = "Task created!";
+    el.formMessage.classList.add("ok");
+    await refreshAll();
+  } catch (err) {
+    el.formMessage.textContent = err.message;
+    el.formMessage.classList.add("error");
+  }
+});
+
+el.statusTabs.addEventListener("click", (event) => {
+  const btn = event.target.closest("button[data-status]");
+  if (!btn) return;
+  filters.status = btn.dataset.status || "";
+  for (const tab of el.statusTabs.querySelectorAll(".tab")) {
+    tab.classList.toggle("active", tab === btn);
+  }
+  loadTasks();
+});
+
+el.filterPriority.addEventListener("change", () => {
+  filters.priority = el.filterPriority.value;
+  loadTasks();
+});
+
+el.filterSearch.addEventListener("input", () => {
+  filters.search = el.filterSearch.value;
+  loadTasks();
+});
+
+refreshAll();
