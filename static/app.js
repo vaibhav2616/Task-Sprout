@@ -45,3 +45,95 @@ async function loadStats() {
   el.progressFill.style.width = `${s.completion_percent}%`;
 }
 
+function renderTasks(tasks) {
+  el.tasksContainer.innerHTML = "";
+  if (tasks.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "hint";
+    empty.textContent = "No tasks match your current filters.";
+    el.tasksContainer.appendChild(empty);
+    return;
+  }
+
+  for (const task of tasks) {
+    const card = document.createElement("article");
+    card.className = `task-card${task.status === "done" ? " is-done" : ""}`;
+
+    const main = document.createElement("div");
+    main.className = "task-main";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "task-title-row";
+
+    const title = document.createElement("span");
+    title.className = "task-title";
+    title.textContent = task.title;
+
+    const prio = document.createElement("span");
+    prio.className = `prio-badge prio-${task.priority}`;
+    prio.textContent = task.priority;
+
+    titleRow.append(title, prio);
+    main.appendChild(titleRow);
+
+    if (task.description) {
+      const desc = document.createElement("p");
+      desc.className = "task-desc";
+      desc.textContent = task.description;
+      main.appendChild(desc);
+    }
+
+    const controls = document.createElement("div");
+    controls.className = "task-controls";
+
+    const statusSelect = document.createElement("select");
+    statusSelect.setAttribute("aria-label", `Status for ${task.title}`);
+    for (const [value, label] of [
+      ["todo", "To Do"],
+      ["doing", "Doing"],
+      ["done", "Done"],
+    ]) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = label;
+      opt.selected = task.status === value;
+      statusSelect.appendChild(opt);
+    }
+    statusSelect.addEventListener("change", async () => {
+      await apiJson(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: statusSelect.value }),
+      });
+      await refreshAll();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-danger";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async () => {
+      await apiJson(`/api/tasks/${task.id}`, { method: "DELETE" });
+      await refreshAll();
+    });
+
+    controls.append(statusSelect, delBtn);
+    card.append(main, controls);
+    el.tasksContainer.appendChild(card);
+  }
+}
+
+async function loadTasks() {
+  const params = new URLSearchParams();
+  if (filters.status) params.set("status", filters.status);
+  if (filters.priority) params.set("priority", filters.priority);
+  if (filters.search.trim()) params.set("search", filters.search.trim());
+  const qs = params.toString() ? `?${params.toString()}` : "";
+  const data = await apiJson(`/api/tasks${qs}`);
+  renderTasks(data.tasks);
+}
+
+async function refreshAll() {
+  await Promise.all([loadStats(), loadTasks()]);
+}
+
