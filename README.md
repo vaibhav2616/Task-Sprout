@@ -4,6 +4,8 @@
 
 A clean FastAPI task manager demonstrating REST CRUD operations, Pydantic input validation, automatic OpenAPI docs (`/docs`), and a beginner-friendly web UI.
 
+![Task Sprout Preview](preview.png)
+
 ## What You Will Learn
 
 - Defining FastAPI routes (`@app.get`, `@app.post`, `@app.patch`, `@app.delete`)
